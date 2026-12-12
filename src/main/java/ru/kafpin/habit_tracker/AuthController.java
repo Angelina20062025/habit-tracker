@@ -1,56 +1,68 @@
 package ru.kafpin.habit_tracker;
 
-import jakarta.validation.Valid;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import ru.kafpin.habit_tracker.RegisterDTO;
-import ru.kafpin.habit_tracker.UserService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+import ru.kafpin.habit_tracker.JwtUtils;
+import ru.kafpin.habit_tracker.dto.JwtResponse;
+import ru.kafpin.habit_tracker.dto.LoginRequest;
+import ru.kafpin.habit_tracker.dto.RegisterRequest;
+import ru.kafpin.habit_tracker.Role;
+import ru.kafpin.habit_tracker.User;
+import ru.kafpin.habit_tracker.repository.UserRepository;
 
-@Controller
+import java.time.LocalDateTime;
+
+@RestController
+@RequestMapping("/api/auth")
 public class AuthController {
 
-    private final UserService userService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtils jwtUtils;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthController(UserService userService) {
-        this.userService = userService;
+    public AuthController(AuthenticationManager authenticationManager, JwtUtils jwtUtils, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        this.authenticationManager = authenticationManager;
+        this.jwtUtils = jwtUtils;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    //
-    @GetMapping("/")
-    public String index() {
-        return "main";
-    }
+    @PostMapping("/login")
+    public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
 
-    @GetMapping("/login")
-    public String loginPage() {
-        return "login";
-    }
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        String jwt = jwtUtils.generateJwtToken(authentication.getName());
 
-    @GetMapping("/register")
-    public String registerPage(Model model) {
-        model.addAttribute("user", new RegisterDTO());
-        return "register";
+        return ResponseEntity.ok(new JwtResponse(jwt));
     }
 
     @PostMapping("/register")
-    public String registerUser(@Valid @ModelAttribute("user") RegisterDTO request,
-                               BindingResult bindingResult,
-                               Model model) {
-        if (bindingResult.hasErrors()) {
-            return "register";
+    public ResponseEntity<?> registerUser(@RequestBody RegisterRequest signUpRequest) {
+        if (userRepository.findByUsername(signUpRequest.getUsername()).isPresent()) {
+            return ResponseEntity.badRequest().body("Ошибка: Пользователь с таким логином уже существует");
         }
 
-        try {
-            userService.registerUser(request);
-        } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
-            return "register";
-        }
+        User user = new User();
+        user.setUsername(signUpRequest.getUsername());
+        user.setEmail(signUpRequest.getEmail());
+        user.setPasswordHash(passwordEncoder.encode(signUpRequest.getPassword()));
+        user.setFirstName(signUpRequest.getFirstName());
+        user.setLastName(signUpRequest.getLastName());
+        user.setRole(Role.ROLE_USER);
+        user.setDateRegistered(LocalDateTime.now());
+        user.setIsActive(true);
 
-        return "redirect:/login";
+        userRepository.save(user);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body("Пользователь успешно зарегистрирован");
     }
 }
