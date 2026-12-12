@@ -1,0 +1,84 @@
+package ru.kafpin.habit_tracker;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+import ru.kafpin.habit_tracker.dto.CreateHabitRequest;
+import ru.kafpin.habit_tracker.dto.HabitDto;
+import ru.kafpin.habit_tracker.repository.CategoryRepository;
+import ru.kafpin.habit_tracker.repository.HabitRepository;
+import ru.kafpin.habit_tracker.repository.UserRepository;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/api/habits")
+public class HabitController {
+
+    private final HabitRepository habitRepository;
+    private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
+
+    public HabitController(HabitRepository habitRepository, UserRepository userRepository, CategoryRepository categoryRepository) {
+        this.habitRepository = habitRepository;
+        this.userRepository = userRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<HabitDto>> getAvailableHabits() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        List<HabitDto> habits = habitRepository.findAvailableForUser(currentUser).stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(habits);
+    }
+
+    @PostMapping
+    public ResponseEntity<?> createHabit(@RequestBody CreateHabitRequest request) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        Habit habit = new Habit();
+        habit.setName(request.getName());
+        habit.setDescription(request.getDescription());
+        habit.setTargetCount(request.getTargetCount() != null ? request.getTargetCount() : 1);
+        habit.setFrequency(request.getFrequency());
+        habit.setWeekdays(request.getWeekdays());
+        habit.setCreatedBy(currentUser);
+
+        if (request.getCategoryId() != null) {
+            Category category = categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new RuntimeException("Категория не найдена"));
+            habit.setCategory(category);
+        }
+
+        habitRepository.save(habit);
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapToDto(habit));
+    }
+
+    private HabitDto mapToDto(Habit habit) {
+        HabitDto dto = new HabitDto();
+        dto.setId(habit.getId());
+        dto.setName(habit.getName());
+        dto.setDescription(habit.getDescription());
+        dto.setTargetCount(habit.getTargetCount());
+        dto.setFrequency(habit.getFrequency());
+        dto.setWeekdays(habit.getWeekdays());
+        
+        if (habit.getCategory() != null) {
+            dto.setCategoryId(habit.getCategory().getId());
+            dto.setCategoryName(habit.getCategory().getName());
+        }
+
+        boolean isAdmin = habit.getCreatedBy() != null && habit.getCreatedBy().getRole().name().equals("ROLE_ADMIN");
+        dto.setTemplate(isAdmin || habit.getCreatedBy() == null);
+
+        return dto;
+    }
+}
