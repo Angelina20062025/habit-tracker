@@ -32,7 +32,7 @@ public class HabitController {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User currentUser = userRepository.findByUsername(username).orElseThrow();
 
-        List<HabitDto> habits = habitRepository.findAvailableForUser(currentUser).stream()
+        List<HabitDto> habits = habitRepository.findAvailableForUser(currentUser, Role.ROLE_ADMIN).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
 

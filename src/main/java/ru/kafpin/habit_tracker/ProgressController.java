@@ -6,13 +6,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import ru.kafpin.habit_tracker.dto.ProgressDto;
 import ru.kafpin.habit_tracker.dto.StartHabitRequest;
+import ru.kafpin.habit_tracker.repository.HabitCompletionRepository;
 import ru.kafpin.habit_tracker.repository.HabitProgressRepository;
 import ru.kafpin.habit_tracker.repository.HabitRepository;
 import ru.kafpin.habit_tracker.repository.UserRepository;
-
+import ru.kafpin.habit_tracker.dto.UpdateProgressStatusRequest;
+import ru.kafpin.habit_tracker.dto.ProgressStatsDto;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.time.LocalDate;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/progress")
@@ -21,11 +25,13 @@ public class ProgressController {
     private final HabitProgressRepository progressRepository;
     private final HabitRepository habitRepository;
     private final UserRepository userRepository;
+    private final HabitCompletionRepository completionRepository;
 
-    public ProgressController(HabitProgressRepository progressRepository, HabitRepository habitRepository, UserRepository userRepository) {
+    public ProgressController(HabitProgressRepository progressRepository, HabitRepository habitRepository, UserRepository userRepository, HabitCompletionRepository completionRepository) {
         this.progressRepository = progressRepository;
         this.habitRepository = habitRepository;
         this.userRepository = userRepository;
+        this.completionRepository = completionRepository;
     }
 
     @GetMapping
@@ -38,6 +44,34 @@ public class ProgressController {
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(progressList);
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestBody UpdateProgressStatusRequest request) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        HabitProgress progress = progressRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Этап не найден"));
+
+        if (!progress.getUser().getId().equals(currentUser.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Ошибка");
+        }
+
+        if (!"ACTIVE".equals(progress.getStatus())) {
+            return ResponseEntity.badRequest().body("Можно изменить статус только у активного этапа");
+        }
+
+        String newStatus = request.getStatus();
+        if (!"COMPLETED".equals(newStatus) && !"ABANDONED".equals(newStatus)) {
+            return ResponseEntity.badRequest().body("Недопустимый статус.");
+        }
+
+        progress.setStatus(newStatus);
+        progress.setCompletedDate(java.time.LocalDate.now());
+        progressRepository.save(progress);
+
+        return ResponseEntity.ok(mapToDto(progress));
     }
 
     @PostMapping("/start")
@@ -59,6 +93,53 @@ public class ProgressController {
         progressRepository.save(progress);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToDto(progress));
+    }
+
+    @GetMapping("/{id}/stats")
+    public ResponseEntity<?> getProgressStats(@PathVariable Long id, @RequestParam(defaultValue = "30") int days) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        HabitProgress progress = progressRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Этап не найден"));
+
+        if (!progress.getUser().getId().equals(currentUser.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Ошибка");
+        }
+
+        LocalDate startDate = LocalDate.now().minusDays(days);
+        List<HabitCompletion> completions = completionRepository.findCompletionsFromDate(progress, startDate);
+
+        ProgressStatsDto stats = new ProgressStatsDto();
+        stats.setProgressId(progress.getId());
+        stats.setHabitName(progress.getHabit().getName());
+        stats.setFrequency(progress.getHabit().getFrequency());
+        stats.setTargetCount(progress.getHabit().getTargetCount());
+        stats.setCurrentCountStreak(progress.getCurrentCountStreak());
+        stats.setMaxCountStreak(progress.getMaxCountStreak());
+        stats.setCurrentPeriodStreak(progress.getCurrentPeriodStreak());
+        stats.setMaxPeriodStreak(progress.getMaxPeriodStreak());
+        stats.setMissedCount(progress.getMissedCount());
+        stats.setTotalCompletions(completions.size());
+
+        Map<LocalDate, Long> groupedCompletions = completions.stream()
+                .collect(Collectors.groupingBy(HabitCompletion::getCompletionDate, Collectors.counting()));
+
+        List<ProgressStatsDto.DailyStat> dailyStats = new ArrayList<>();
+        for (int i = 0; i <= days; i++) {
+            LocalDate date = startDate.plusDays(i);
+            Long count = groupedCompletions.getOrDefault(date, 0L);
+
+            ProgressStatsDto.DailyStat dayStat = new ProgressStatsDto.DailyStat();
+            dayStat.setDate(date);
+            dayStat.setCompletedCount(count);
+            dayStat.setIsGoalReached(count >= progress.getHabit().getTargetCount());
+
+            dailyStats.add(dayStat);
+        }
+        stats.setDailyStats(dailyStats);
+
+        return ResponseEntity.ok(stats);
     }
 
     private ProgressDto mapToDto(HabitProgress progress) {

@@ -15,7 +15,7 @@ import ru.kafpin.habit_tracker.dto.RegisterRequest;
 import ru.kafpin.habit_tracker.Role;
 import ru.kafpin.habit_tracker.User;
 import ru.kafpin.habit_tracker.repository.UserRepository;
-
+import jakarta.validation.Valid;
 import java.time.LocalDateTime;
 
 @RestController
@@ -46,9 +46,14 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestBody RegisterRequest signUpRequest) {
-        if (userRepository.findByUsername(signUpRequest.getUsername()).isPresent()) {
-            return ResponseEntity.badRequest().body("Ошибка: Пользователь с таким логином уже существует");
+    public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest signUpRequest) {
+
+        if (userRepository.existsByUsername(signUpRequest.getUsername())) {
+            return ResponseEntity.badRequest().body("Пользователь с таким логином уже существует");
+        }
+
+        if (userRepository.existsByEmail(signUpRequest.getEmail())) {
+            return ResponseEntity.badRequest().body("Пользователь с таким email уже существует");
         }
 
         User user = new User();
