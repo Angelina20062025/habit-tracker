@@ -17,6 +17,12 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.time.LocalDate;
 import java.util.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.core.io.InputStreamResource;
+import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/progress")
@@ -26,12 +32,18 @@ public class ProgressController {
     private final HabitRepository habitRepository;
     private final UserRepository userRepository;
     private final HabitCompletionRepository completionRepository;
+    private final ExcelReportService excelReportService;
 
-    public ProgressController(HabitProgressRepository progressRepository, HabitRepository habitRepository, UserRepository userRepository, HabitCompletionRepository completionRepository) {
+    public ProgressController(HabitProgressRepository progressRepository,
+                              HabitRepository habitRepository,
+                              UserRepository userRepository,
+                              HabitCompletionRepository completionRepository,
+                              ExcelReportService excelReportService) {
         this.progressRepository = progressRepository;
         this.habitRepository = habitRepository;
         this.userRepository = userRepository;
         this.completionRepository = completionRepository;
+        this.excelReportService = excelReportService;
     }
 
     @GetMapping
@@ -44,6 +56,29 @@ public class ProgressController {
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(progressList);
+    }
+
+    @GetMapping("/report")
+    public ResponseEntity<InputStreamResource> downloadReport() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        List<HabitProgress> progressList = progressRepository.findByUser(currentUser);
+
+        try {
+            ByteArrayInputStream in = excelReportService.generateUserReport(progressList, username);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Content-Disposition", "attachment; filename=habits_report.xlsx");
+
+            return ResponseEntity
+                    .ok()
+                    .headers(headers)
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(new InputStreamResource(in));
+        } catch (IOException e) {
+            throw new RuntimeException("Ошибка при генерации Excel файла", e);
+        }
     }
 
     @PatchMapping("/{id}/status")
