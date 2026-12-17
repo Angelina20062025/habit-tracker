@@ -59,4 +59,7 @@ public class HabitProgress {
 
     @Column(name = "last_reminder_sent_date")
     private LocalDate lastReminderSentDate;
+
+    @Column(name = "last_counted_date")
+    private LocalDate lastCountedDate;
 }
