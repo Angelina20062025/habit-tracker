@@ -58,6 +58,30 @@ public class ProgressController {
         return ResponseEntity.ok(progressList);
     }
 
+    @PatchMapping("/{id}/reminder")
+    public ResponseEntity<?> updateReminder(@PathVariable Long id, @RequestBody java.util.Map<String, Object> request) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        HabitProgress progress = progressRepository.findById(id).orElseThrow();
+        if (!progress.getUser().getId().equals(currentUser.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Boolean enabled = (Boolean) request.get("reminderEnabled");
+        String timeStr = (String) request.get("reminderTime");
+
+        progress.setReminderEnabled(enabled);
+        if (timeStr != null && !timeStr.isEmpty()) {
+            progress.setReminderTime(java.time.LocalTime.parse(timeStr));
+        } else {
+            progress.setReminderTime(null);
+        }
+
+        progressRepository.save(progress);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/report")
     public ResponseEntity<InputStreamResource> downloadReport() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();

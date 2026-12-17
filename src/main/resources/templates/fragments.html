@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <nav th:fragment="navbar" style="background: #333; padding: 10px; margin-bottom: 20px;">
+        <a href="/" style="color: white; margin-right: 15px; text-decoration: none;">Главная</a>
+        <a href="/admin" style="color: white; margin-right: 15px; text-decoration: none;">Панель админа</a>
+        <a href="/admin/users" style="color: white; margin-right: 15px; text-decoration: none;">Пользователи</a>
+        <form th:action="@{/logout}" method="post" style="display:inline; margin-left: 20px;">
+            <button type="submit" style="background: red; color: white; border: none; padding: 5px 10px; cursor: pointer;">Выйти</button>
+        </form>
+    </nav>
+</body>
+</html>
