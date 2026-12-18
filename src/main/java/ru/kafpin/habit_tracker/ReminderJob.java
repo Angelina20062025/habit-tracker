@@ -8,6 +8,7 @@ import ru.kafpin.habit_tracker.repository.HabitProgressRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @EnableScheduling
@@ -20,6 +21,7 @@ public class ReminderJob {
     }
 
     @Scheduled(cron = "0 * * * * *")
+    @Transactional
     public void sendReminders() {
         LocalTime now = LocalTime.now();
         LocalDate today = LocalDate.now();

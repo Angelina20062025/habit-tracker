@@ -4,14 +4,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
-import ru.kafpin.habit_tracker.dto.ProgressDto;
-import ru.kafpin.habit_tracker.dto.StartHabitRequest;
+import ru.kafpin.habit_tracker.dto.*;
 import ru.kafpin.habit_tracker.repository.HabitCompletionRepository;
 import ru.kafpin.habit_tracker.repository.HabitProgressRepository;
 import ru.kafpin.habit_tracker.repository.HabitRepository;
 import ru.kafpin.habit_tracker.repository.UserRepository;
-import ru.kafpin.habit_tracker.dto.UpdateProgressStatusRequest;
-import ru.kafpin.habit_tracker.dto.ProgressStatsDto;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -47,11 +45,28 @@ public class ProgressController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProgressDto>> getMyProgress() {
+    public ResponseEntity<List<ProgressDto>> getMyProgress(
+            @RequestParam(required = false) String frequency,
+            @RequestParam(required = false) Long categoryId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User currentUser = userRepository.findByUsername(username).orElseThrow();
 
-        List<ProgressDto> progressList = progressRepository.findByUser(currentUser).stream()
+        List<HabitProgress> list = progressRepository.findByUser(currentUser);
+
+        if (frequency != null && !frequency.isBlank()) {
+            list = list.stream()
+                    .filter(p -> frequency.equalsIgnoreCase(p.getHabit().getFrequency()))
+                    .collect(Collectors.toList());
+        }
+
+        if (categoryId != null) {
+            list = list.stream()
+                    .filter(p -> p.getHabit().getCategory() != null
+                            && p.getHabit().getCategory().getId().equals(categoryId))
+                    .collect(Collectors.toList());
+        }
+
+        List<ProgressDto> progressList = list.stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
 
@@ -80,6 +95,48 @@ public class ProgressController {
 
         progressRepository.save(progress);
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/overall")
+    public ResponseEntity<OverallStatsDto> getOverallStats() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username).orElseThrow();
+
+        List<HabitProgress> progresses = progressRepository.findByUser(currentUser);
+
+        OverallStatsDto dto = new OverallStatsDto();
+        dto.setTotalHabits(progresses.size());
+        dto.setActiveCount(progresses.stream().filter(p -> "ACTIVE".equals(p.getStatus())).count());
+        dto.setCompletedCount(progresses.stream().filter(p -> "COMPLETED".equals(p.getStatus())).count());
+        dto.setAbandonedCount(progresses.stream().filter(p -> "ABANDONED".equals(p.getStatus())).count());
+
+        long totalCompletions = 0;
+        int maxCountStreak = 0;
+        String maxCountHabit = "";
+        int maxPeriodStreak = 0;
+        String maxPeriodHabit = "";
+
+        for (HabitProgress p : progresses) {
+            long completions = completionRepository.countByProgressAndStatus(p, "DONE");
+            totalCompletions += completions;
+
+            if (p.getMaxCountStreak() != null && p.getMaxCountStreak() > maxCountStreak) {
+                maxCountStreak = p.getMaxCountStreak();
+                maxCountHabit = p.getHabit().getName();
+            }
+            if (p.getMaxPeriodStreak() != null && p.getMaxPeriodStreak() > maxPeriodStreak) {
+                maxPeriodStreak = p.getMaxPeriodStreak();
+                maxPeriodHabit = p.getHabit().getName();
+            }
+        }
+
+        dto.setTotalCompletions(totalCompletions);
+        dto.setMaxCountStreak(maxCountStreak);
+        dto.setMaxCountStreakHabitName(maxCountHabit);
+        dto.setMaxPeriodStreak(maxPeriodStreak);
+        dto.setMaxPeriodStreakHabitName(maxPeriodHabit);
+
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping("/report")
@@ -206,6 +263,11 @@ public class ProgressController {
         dto.setId(progress.getId());
         dto.setHabitId(progress.getHabit().getId());
         dto.setHabitName(progress.getHabit().getName());
+        dto.setFrequency(progress.getHabit().getFrequency());
+        if (progress.getHabit().getCategory() != null) {
+            dto.setCategoryId(progress.getHabit().getCategory().getId());
+            dto.setCategoryName(progress.getHabit().getCategory().getName());
+        }
         dto.setStatus(progress.getStatus());
         dto.setStartDate(progress.getStartDate());
         dto.setCompletedDate(progress.getCompletedDate());

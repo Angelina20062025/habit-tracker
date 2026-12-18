@@ -1,5 +1,6 @@
 package ru.kafpin.habit_tracker;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.kafpin.habit_tracker.repository.HabitCompletionRepository;
@@ -28,13 +29,21 @@ public class ProgressService {
         long todayCount = completionRepository.countByProgressAndCompletionDateAndStatus(progress, today, "DONE");
         int targetCount = progress.getHabit().getTargetCount();
 
-        if (todayCount > 0 && (progress.getLastCountedDate() == null || !progress.getLastCountedDate().equals(today))) {
-            if (progress.getCurrentCountStreak() == null) {
-                progress.setCurrentCountStreak(0);
-            }
-            progress.setCurrentCountStreak(progress.getCurrentCountStreak() + 1);
-            if (progress.getMaxCountStreak() == null || progress.getCurrentCountStreak() > progress.getMaxCountStreak()) {
-                progress.setMaxCountStreak(progress.getCurrentCountStreak());
+        int currentCount = (progress.getCurrentCountStreak() == null) ? 0 : progress.getCurrentCountStreak();
+        currentCount += 1;
+        progress.setCurrentCountStreak(currentCount);
+
+        if (progress.getMaxCountStreak() == null || currentCount > progress.getMaxCountStreak()) {
+            progress.setMaxCountStreak(currentCount);
+        }
+
+        if (todayCount >= targetCount && (progress.getLastCountedDate() == null || !progress.getLastCountedDate().equals(today))) {
+            int currentPeriod = (progress.getCurrentPeriodStreak() == null) ? 0 : progress.getCurrentPeriodStreak();
+            currentPeriod += 1;
+            progress.setCurrentPeriodStreak(currentPeriod);
+
+            if (progress.getMaxPeriodStreak() == null || currentPeriod > progress.getMaxPeriodStreak()) {
+                progress.setMaxPeriodStreak(currentPeriod);
             }
             progress.setLastCountedDate(today);
         }
@@ -42,6 +51,7 @@ public class ProgressService {
         progressRepository.save(progress);
     }
 
+    @Scheduled(cron = "0 5 0 * * *")
     @Transactional
     public void recalculatePeriodStatsForAll() {
         List<HabitProgress> activeProgresses = progressRepository.findByStatus("ACTIVE");
@@ -52,14 +62,11 @@ public class ProgressService {
             int targetCount = progress.getHabit().getTargetCount();
 
             if (yesterdayCount >= targetCount) {
-                progress.setCurrentPeriodStreak(progress.getCurrentPeriodStreak() + 1);
-                if (progress.getCurrentPeriodStreak() > progress.getMaxPeriodStreak()) {
-                    progress.setMaxPeriodStreak(progress.getCurrentPeriodStreak());
-                }
                 progress.setMissedCount(0);
             } else {
-                progress.setMissedCount(progress.getMissedCount() + 1);
+                progress.setMissedCount((progress.getMissedCount() == null ? 0 : progress.getMissedCount()) + 1);
                 progress.setCurrentPeriodStreak(0);
+                progress.setCurrentCountStreak(0);
             }
             progressRepository.save(progress);
         }

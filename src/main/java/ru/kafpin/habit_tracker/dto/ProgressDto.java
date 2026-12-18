@@ -20,4 +20,7 @@ public class ProgressDto {
     private Boolean reminderEnabled;
     private LocalTime reminderTime;
     private Short[] reminderDays;
+    private String frequency;
+    private Long categoryId;
+    private String categoryName;
 }

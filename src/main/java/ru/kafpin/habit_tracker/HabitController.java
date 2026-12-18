@@ -28,15 +28,27 @@ public class HabitController {
     }
 
     @GetMapping
-    public ResponseEntity<List<HabitDto>> getAvailableHabits() {
+    public ResponseEntity<List<HabitDto>> getAvailableHabits(
+            @RequestParam(required = false) String frequency,
+            @RequestParam(required = false) Long categoryId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User currentUser = userRepository.findByUsername(username).orElseThrow();
 
-        List<HabitDto> habits = habitRepository.findAvailableForUser(currentUser, Role.ROLE_ADMIN).stream()
-                .map(this::mapToDto)
-                .collect(Collectors.toList());
+        List<Habit> habits = habitRepository.findAvailableForUser(currentUser, Role.ROLE_ADMIN);
 
-        return ResponseEntity.ok(habits);
+        if (frequency != null && !frequency.isBlank()) {
+            habits = habits.stream()
+                    .filter(h -> frequency.equalsIgnoreCase(h.getFrequency()))
+                    .collect(Collectors.toList());
+        }
+        if (categoryId != null) {
+            habits = habits.stream()
+                    .filter(h -> h.getCategory() != null && h.getCategory().getId().equals(categoryId))
+                    .collect(Collectors.toList());
+        }
+
+        List<HabitDto> result = habits.stream().map(this::mapToDto).collect(Collectors.toList());
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping

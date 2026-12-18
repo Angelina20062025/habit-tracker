@@ -14,7 +14,8 @@ public interface HabitCompletionRepository extends JpaRepository<HabitCompletion
     List<HabitCompletion> findByProgressOrderByCompletionDateDesc(HabitProgress progress);
     
     long countByProgressAndCompletionDateAndStatus(HabitProgress progress, LocalDate completionDate, String status);
-    
+    long countByProgressAndStatus(HabitProgress progress, String status);
+
     @Query("SELECT hc FROM HabitCompletion hc WHERE hc.progress = :progress AND hc.completionDate >= :startDate ORDER BY hc.completionDate ASC")
     List<HabitCompletion> findCompletionsFromDate(@Param("progress") HabitProgress progress, @Param("startDate") LocalDate startDate);
 }
