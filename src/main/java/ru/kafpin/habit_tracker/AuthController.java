@@ -14,6 +14,7 @@ import ru.kafpin.habit_tracker.dto.LoginRequest;
 import ru.kafpin.habit_tracker.dto.RegisterRequest;
 import ru.kafpin.habit_tracker.Role;
 import ru.kafpin.habit_tracker.User;
+import ru.kafpin.habit_tracker.dto.UpdateProfileRequest;
 import ru.kafpin.habit_tracker.repository.UserRepository;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
@@ -49,6 +50,31 @@ public class AuthController {
     public ResponseEntity<?> getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository.findByUsername(username).orElseThrow();
+
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("username", user.getUsername());
+        response.put("email", user.getEmail());
+        response.put("firstName", user.getFirstName());
+        response.put("lastName", user.getLastName());
+        response.put("role", user.getRole().name());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<?> updateCurrentUser(@Valid @RequestBody UpdateProfileRequest request) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username).orElseThrow();
+
+        if (!user.getEmail().equals(request.getEmail()) && userRepository.existsByEmail(request.getEmail())) {
+            return ResponseEntity.badRequest().body("Пользователь с таким email уже существует");
+        }
+
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setEmail(request.getEmail());
+
+        userRepository.save(user);
 
         java.util.Map<String, Object> response = new java.util.HashMap<>();
         response.put("username", user.getUsername());

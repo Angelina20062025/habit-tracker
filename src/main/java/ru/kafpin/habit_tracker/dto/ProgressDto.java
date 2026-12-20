@@ -23,4 +23,6 @@ public class ProgressDto {
     private String frequency;
     private Long categoryId;
     private String categoryName;
+    private Integer targetCount;
+    private Long currentPeriodCount;
 }

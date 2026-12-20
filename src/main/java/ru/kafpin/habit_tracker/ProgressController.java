@@ -47,7 +47,8 @@ public class ProgressController {
     @GetMapping
     public ResponseEntity<List<ProgressDto>> getMyProgress(
             @RequestParam(required = false) String frequency,
-            @RequestParam(required = false) Long categoryId) {
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String completionFilter) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User currentUser = userRepository.findByUsername(username).orElseThrow();
 
@@ -63,6 +64,18 @@ public class ProgressController {
             list = list.stream()
                     .filter(p -> p.getHabit().getCategory() != null
                             && p.getHabit().getCategory().getId().equals(categoryId))
+                    .collect(Collectors.toList());
+        }
+
+        if (completionFilter != null && !completionFilter.isBlank() && !"ALL".equalsIgnoreCase(completionFilter)) {
+            boolean wantDone = "DONE".equalsIgnoreCase(completionFilter);
+            list = list.stream()
+                    .filter(p -> {
+                        long current = getCurrentPeriodCount(p);
+                        int target = p.getHabit().getTargetCount();
+                        boolean done = current >= target;
+                        return wantDone == done;
+                    })
                     .collect(Collectors.toList());
         }
 
@@ -279,6 +292,25 @@ public class ProgressController {
         dto.setReminderEnabled(progress.getReminderEnabled());
         dto.setReminderTime(progress.getReminderTime());
         dto.setReminderDays(progress.getReminderDays());
+        dto.setTargetCount(progress.getHabit().getTargetCount());
+        dto.setCurrentPeriodCount(getCurrentPeriodCount(progress));
         return dto;
+    }
+
+    private long getCurrentPeriodCount(HabitProgress progress) {
+        LocalDate today = LocalDate.now();
+        LocalDate start;
+        LocalDate end;
+
+        if ("WEEKLY".equalsIgnoreCase(progress.getHabit().getFrequency())) {
+            start = today.with(java.time.DayOfWeek.MONDAY);
+            end = start.plusDays(6);
+        } else {
+            start = today;
+            end = today;
+        }
+
+        return completionRepository.countByProgressAndCompletionDateBetweenAndStatus(
+                progress, start, end, "DONE");
     }
 }
