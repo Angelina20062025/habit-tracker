@@ -15,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReminderJob {
 
     private final HabitProgressRepository progressRepository;
+    private final EmailService emailService;
 
-    public ReminderJob(HabitProgressRepository progressRepository) {
+    public ReminderJob(HabitProgressRepository progressRepository, EmailService emailService) {
         this.progressRepository = progressRepository;
+        this.emailService = emailService;
     }
 
     @Scheduled(cron = "0 * * * * *")
@@ -31,12 +33,20 @@ public class ReminderJob {
         for (HabitProgress progress : activeProgresses) {
             if (Boolean.TRUE.equals(progress.getReminderEnabled()) && progress.getReminderTime() != null) {
                 LocalTime reminderTime = progress.getReminderTime();
-                
+
                 if (now.getHour() == reminderTime.getHour() && now.getMinute() == reminderTime.getMinute()) {
                     if (progress.getLastReminderSentDate() == null || !progress.getLastReminderSentDate().equals(today)) {
-                        System.out.println("Напоминание: " + progress.getUser().getEmail() + ", выполните привычку " + progress.getHabit().getName());
-                        progress.setLastReminderSentDate(today);
-                        progressRepository.save(progress);
+                        try {
+                            emailService.sendReminder(
+                                    progress.getUser().getEmail(),
+                                    progress.getHabit().getName()
+                            );
+                            progress.setLastReminderSentDate(today);
+                            progressRepository.save(progress);
+                        } catch (Exception e) {
+                            System.err.println("Не удалось отправить напоминание на "
+                                    + progress.getUser().getEmail() + ": " + e.getMessage());
+                        }
                     }
                 }
             }
