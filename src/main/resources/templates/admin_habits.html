@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Привычки')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="container">
+    <h2>Привычки в системе</h2>
+
+    <div class="card">
+        <h3>Создать шаблонную привычку</h3>
+        <form th:action="@{/admin/habits/create}" method="post">
+            <div class="form-row">
+                <div>
+                    <label>Название</label>
+                    <input type="text" name="name" required/>
+                </div>
+                <div>
+                    <label>Описание</label>
+                    <input type="text" name="description"/>
+                </div>
+                <div>
+                    <label>Частота</label>
+                    <select name="frequency">
+                        <option value="DAILY">Ежедневно</option>
+                        <option value="WEEKLY">Еженедельно</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Цель (раз за период)</label>
+                    <input type="number" name="targetCount" value="1" min="1"/>
+                </div>
+                <div>
+                    <label>Категория</label>
+                    <select name="categoryId">
+                        <option value="">Без категории</option>
+                        <option th:each="c : ${categories}"
+                                th:value="${c.id}"
+                                th:text="${c.name}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Создать</button>
+            </div>
+        </form>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Название</th>
+            <th>Категория</th>
+            <th>Частота</th>
+            <th>Цель</th>
+            <th>Тип</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${habits}">
+            <td th:text="${h.name}"></td>
+            <td th:text="${h.category != null} ? ${h.category.name} : '-'"></td>
+            <td th:text="${h.frequency == 'DAILY'} ? 'Ежедневно' : 'Еженедельно'"></td>
+            <td th:text="${h.targetCount}"></td>
+            <td>
+                <span class="badge"
+                      th:classappend="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'badge-completed' : 'badge-user'"
+                      th:text="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'Шаблонная' : 'Личная'"></span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

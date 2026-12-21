@@ -1,18 +1,68 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Панель администратора</title>
-</head>
+<head th:replace="~{fragments :: head('Панель администратора')}"></head>
 <body>
-    <div th:replace="~{fragments :: navbar}"></div>
-    
-    <div style="padding: 20px;">
-        <h2>Панель администратора</h2>
-        <p>Выберите раздел для управления:</p>
-        <ul style="font-size: 18px; line-height: 1.6;">
-            <li><a href="/admin/users">Управление пользователями</a></li>
-            <li><a href="/admin/habits">Управление шаблонными привычками</a></li>
-        </ul>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="container">
+    <h3>Общая статистика</h3>
+
+    <div class="grid-cards">
+        <div class="stat-card">
+            <div class="value" th:text="${totalUsers}">0</div>
+            <div class="label">Пользователей</div>
+        </div>
+        <div class="stat-card">
+            <div class="value" th:text="${totalHabits}">0</div>
+            <div class="label">Привычек в системе</div>
+        </div>
+        <div class="stat-card">
+            <div class="value" th:text="${totalProgress}">0</div>
+            <div class="label">Всего этапов</div>
+        </div>
+        <div class="stat-card">
+            <div class="value" th:text="${activeCount}">0</div>
+            <div class="label">Активных этапов</div>
+        </div>
+        <div class="stat-card">
+            <div class="value" th:text="${completedCount}">0</div>
+            <div class="label">Освоено</div>
+        </div>
+        <div class="stat-card">
+            <div class="value" th:text="${abandonedCount}">0</div>
+            <div class="label">Брошено</div>
+        </div>
+        <div class="stat-card">
+            <div class="value" th:text="${totalMissed}">0</div>
+            <div class="label">Пропусков</div>
+        </div>
     </div>
+
+    <div class="card">
+        <h3>Пропуски по привычкам</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Привычка</th>
+                <th>Частота</th>
+                <th>Среднее пропусков</th>
+                <th>Максимально пропусков</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${missedByHabit}">
+                <td th:text="${row.habitName}"></td>
+                <td th:text="${row.frequency}"></td>
+                <td th:text="${row.avgMissed}"></td>
+                <td th:text="${row.maxMissed}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <a th:href="@{/admin/report}" class="btn">Скачать отчёт (Excel)</a>
+    </div>
+</div>
 </body>
 </html>

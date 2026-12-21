@@ -1,40 +1,49 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Управление пользователями</title>
-    <style>
-        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #f2f2f2; }
-    </style>
-</head>
+<head th:replace="~{fragments :: head('Пользователи')}"></head>
 <body>
-    <div th:replace="~{fragments :: navbar}"></div>
-    
-    <div style="padding: 20px;">
-        <h2>Список пользователей</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Логин</th>
-                    <th>Email</th>
-                    <th>Имя</th>
-                    <th>Роль</th>
-                    <th>Статус</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="user : ${users}">
-                    <td th:text="${user.id}"></td>
-                    <td th:text="${user.username}"></td>
-                    <td th:text="${user.email}"></td>
-                    <td th:text="${user.firstName} + ' ' + ${user.lastName}"></td>
-                    <td th:text="${user.role}"></td>
-                    <td th:text="${user.isActive ? 'Активен' : 'Заблокирован'}"></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="container">
+    <h2>Пользователи</h2>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Логин</th>
+            <th>Email</th>
+            <th>Имя</th>
+            <th>Роль</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="user : ${users}">
+            <td th:text="${user.username}"></td>
+            <td th:text="${user.email}"></td>
+            <td th:text="${user.firstName + ' ' + user.lastName}"></td>
+            <td>
+                <span class="badge"
+                      th:classappend="${user.role.name() == 'ROLE_ADMIN'} ? 'badge-admin' : 'badge-user'"
+                      th:text="${user.role.name() == 'ROLE_ADMIN'} ? 'Админ' : 'Пользователь'"></span>
+            </td>
+            <td>
+                <span class="badge"
+                      th:classappend="${user.isActive} ? 'badge-active' : 'badge-abandoned'"
+                      th:text="${user.isActive} ? 'Активен' : 'Заблокирован'"></span>
+            </td>
+            <td>
+                <form th:if="${user.role.name() != 'ROLE_ADMIN'}"
+                      th:action="@{/admin/users/{id}/toggle(id=${user.id})}" method="post" class="inline">
+                    <button type="submit" class="btn btn-secondary"
+                            th:text="${user.isActive} ? 'Заблокировать' : 'Разблокировать'"></button>
+                </form>
+                <span th:if="${user.role.name() == 'ROLE_ADMIN'}" style="color:#5b7386;"> </span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
 </body>
 </html>

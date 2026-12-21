@@ -1,13 +1,20 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Habit Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
 <body>
-    <nav th:fragment="navbar" style="background: #333; padding: 10px; margin-bottom: 20px;">
-        <a href="/" style="color: white; margin-right: 15px; text-decoration: none;">Главная</a>
-        <a href="/admin" style="color: white; margin-right: 15px; text-decoration: none;">Панель админа</a>
-        <a href="/admin/users" style="color: white; margin-right: 15px; text-decoration: none;">Пользователи</a>
-        <form th:action="@{/logout}" method="post" style="display:inline; margin-left: 20px;">
-            <button type="submit" style="background: red; color: white; border: none; padding: 5px 10px; cursor: pointer;">Выйти</button>
-        </form>
-    </nav>
+<nav class="navbar" th:fragment="navbar">
+    <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Панель администратора</a>
+    <a th:href="@{/admin/users}" sec:authorize="hasRole('ADMIN')">Пользователи</a>
+    <a th:href="@{/admin/habits}" sec:authorize="hasRole('ADMIN')">Привычки</a>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Выйти</button>
+    </form>
+</nav>
 </body>
 </html>

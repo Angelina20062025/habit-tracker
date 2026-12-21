@@ -1,29 +1,33 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Вход в систему</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
 <body>
-    <h2>Пожалуйста, войдите</h2>
-    
-    <div th:if="${param.error}" style="color: red;">
-        Неверный логин или пароль
-    </div>
-    
-    <div th:if="${param.logout}" style="color: green;">
-        Вы успешно вышли из системы.
-    </div>
+<div class="container" style="max-width: 420px; margin-top: 80px;">
+    <div class="card">
+        <h2 style="text-align:center;">Вход в Habit Tracker</h2>
 
-    <form th:action="@{/login}" method="post">
-        <div>
-            <label> Логин: <input type="text" name="username" required /> </label>
+        <div th:if="${param.error}" class="alert-error">Неверный логин или пароль</div>
+        <div th:if="${param.logout}" style="background:#d7f0e3; color:#1e8e5a; padding:10px 14px; border-radius:8px; margin-bottom:14px;">
+            Вы вышли из системы.
         </div>
-        <div>
-            <label> Пароль: <input type="password" name="password" required /> </label>
-        </div>
-        <div>
-            <button type="submit">Войти</button>
-        </div>
-    </form>
+
+        <form th:action="@{/login}" method="post">
+            <div style="margin-bottom: 12px;">
+                <label>Логин</label>
+                <input type="text" name="username" required style="max-width:100%;"/>
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label>Пароль</label>
+                <input type="password" name="password" required style="max-width:100%;"/>
+            </div>
+            <button type="submit" class="btn" style="width:100%;">Войти</button>
+        </form>
+    </div>
+</div>
 </body>
 </html>

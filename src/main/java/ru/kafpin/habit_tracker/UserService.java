@@ -23,6 +23,10 @@ public class UserService implements UserDetailsService {
                 .map(user -> new org.springframework.security.core.userdetails.User(
                         user.getUsername(),
                         user.getPasswordHash(),
+                        Boolean.TRUE.equals(user.getIsActive()),
+                        true,
+                        true,
+                        true,
                         Collections.singleton(user.getRole())
                 ))
                 .orElseThrow(() -> new UsernameNotFoundException("Невозможно найти пользователя " + username));
