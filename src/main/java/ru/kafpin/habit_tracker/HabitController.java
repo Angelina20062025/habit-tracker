@@ -1,5 +1,7 @@
 package ru.kafpin.habit_tracker;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Tag(name = "Привычки", description = "Список и создание привычек")
 @RestController
 @RequestMapping("/api/habits")
 public class HabitController {
@@ -29,6 +32,7 @@ public class HabitController {
         this.categoryRepository = categoryRepository;
     }
 
+    @Operation(summary = "Список доступных привычек")
     @GetMapping
     public ResponseEntity<List<HabitDto>> getAvailableHabits(
             @RequestParam(required = false) String frequency,
@@ -55,6 +59,7 @@ public class HabitController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(summary = "Создать личную привычку")
     @PostMapping
     public ResponseEntity<?> createHabit(@RequestBody CreateHabitRequest request) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();

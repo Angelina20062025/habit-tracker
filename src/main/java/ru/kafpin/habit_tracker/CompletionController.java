@@ -1,5 +1,7 @@
 package ru.kafpin.habit_tracker;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,6 +13,7 @@ import ru.kafpin.habit_tracker.repository.HabitProgressRepository;
 
 import java.time.LocalDate;
 
+@Tag(name = "Отметки выполнения", description = "Добавление отметок")
 @RestController
 @RequestMapping("/api/completions")
 public class CompletionController {
@@ -26,6 +29,7 @@ public class CompletionController {
         this.progressService = progressService;
     }
 
+    @Operation(summary = "Отметить выполнение привычки")
     @PostMapping
     public ResponseEntity<?> addCompletion(@RequestBody CreateCompletionRequest request) {
         HabitProgress progress = progressRepository.findById(request.getProgressId())

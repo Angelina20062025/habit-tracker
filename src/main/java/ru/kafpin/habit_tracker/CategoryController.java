@@ -1,5 +1,7 @@
 package ru.kafpin.habit_tracker;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -12,6 +14,7 @@ import ru.kafpin.habit_tracker.repository.UserRepository;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Tag(name = "Категории", description = "Список и создание категорий")
 @RestController
 @RequestMapping("/api/categories")
 public class CategoryController {
@@ -24,6 +27,7 @@ public class CategoryController {
         this.userRepository = userRepository;
     }
 
+    @Operation(summary = "Доступные категории")
     @GetMapping
     public ResponseEntity<List<CategoryDto>> getAvailableCategories() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -36,6 +40,7 @@ public class CategoryController {
         return ResponseEntity.ok(categories);
     }
 
+    @Operation(summary = "Создать категорию (администратор - системную, пользователь - личную)")
     @PostMapping
     public ResponseEntity<?> createCategory(@RequestBody CreateCategoryRequest request) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();

@@ -1,5 +1,7 @@
 package ru.kafpin.habit_tracker;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,7 @@ import java.io.IOException;
 import java.io.ByteArrayInputStream;
 import java.util.List;
 
+@Tag(name = "Этапы освоения", description = "Старт, статусы, статистика, отчёт")
 @RestController
 @RequestMapping("/api/progress")
 public class ProgressController {
@@ -47,6 +50,7 @@ public class ProgressController {
         this.excelReportService = excelReportService;
     }
 
+    @Operation(summary = "Мои этапы (с фильтрами frequency, categoryId, completionFilter)")
     @GetMapping
     public ResponseEntity<List<ProgressDto>> getMyProgress(
             @RequestParam(required = false) String frequency,
@@ -155,6 +159,7 @@ public class ProgressController {
         return ResponseEntity.ok(dto);
     }
 
+    @Operation(summary = "Скачать Excel-отчёт по моим привычкам")
     @GetMapping("/report")
     public ResponseEntity<InputStreamResource> downloadReport() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -178,6 +183,7 @@ public class ProgressController {
         }
     }
 
+    @Operation(summary = "Изменить статус этапа")
     @PatchMapping("/{id}/status")
     public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestBody UpdateProgressStatusRequest request) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -206,6 +212,7 @@ public class ProgressController {
         return ResponseEntity.ok(mapToDto(progress));
     }
 
+    @Operation(summary = "Начать осваивать привычку")
     @PostMapping("/start")
     public ResponseEntity<?> startHabit(@RequestBody StartHabitRequest request) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -227,6 +234,7 @@ public class ProgressController {
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToDto(progress));
     }
 
+    @Operation(summary = "Статистика по этапу за N дней")
     @GetMapping("/{id}/stats")
     public ResponseEntity<?> getProgressStats(@PathVariable Long id, @RequestParam(defaultValue = "30") int days) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
