@@ -20,11 +20,14 @@ import ru.kafpin.habit_tracker.dto.UpdateProfileRequest;
 import ru.kafpin.habit_tracker.repository.UserRepository;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final UserRepository userRepository;
@@ -37,17 +40,6 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
     }
 
-//    @PostMapping("/login")
-//    public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
-//        Authentication authentication = authenticationManager.authenticate(
-//                new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
-//
-//        SecurityContextHolder.getContext().setAuthentication(authentication);
-//        String jwt = jwtUtils.generateJwtToken(authentication.getName());
-//
-//        return ResponseEntity.ok(new JwtResponse(jwt));
-//    }
-
     @PostMapping("/login")
     public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
         try {
@@ -58,11 +50,14 @@ public class AuthController {
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
             String jwt = jwtUtils.generateJwtToken(authentication.getName());
+            log.info("Успешный вход пользователя: {}", authentication.getName());
             return ResponseEntity.ok(new JwtResponse(jwt));
         } catch (DisabledException e) {
+            log.warn("Попытка входа заблокированного пользователя: {}", loginRequest.getUsername().trim());
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body("Пользователь заблокирован администратором");
+                    .body("Вы заблокированы администратором");
         } catch (BadCredentialsException e) {
+            log.warn("Неверный пароль для пользователя: {}", loginRequest.getUsername().trim());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body("Неверный логин или пароль");
         }
@@ -97,7 +92,7 @@ public class AuthController {
         user.setEmail(request.getEmail());
 
         userRepository.save(user);
-
+        log.info("Профиль обновлён: {}", user.getUsername());
         java.util.Map<String, Object> response = new java.util.HashMap<>();
         response.put("username", user.getUsername());
         response.put("email", user.getEmail());
@@ -130,7 +125,7 @@ public class AuthController {
         user.setIsActive(true);
 
         userRepository.save(user);
-
+        log.info("Регистрация пользователя: {} ({})", signUpRequest.getUsername(), signUpRequest.getEmail());
         return ResponseEntity.status(HttpStatus.CREATED).body("Пользователь успешно зарегистрирован");
     }
 }

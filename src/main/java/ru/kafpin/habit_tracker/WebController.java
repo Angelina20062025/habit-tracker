@@ -2,9 +2,12 @@ package ru.kafpin.habit_tracker;
 
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +28,7 @@ public class WebController {
     private final HabitRepository habitRepository;
     private final HabitProgressRepository progressRepository;
     private final CategoryRepository categoryRepository;
+    private static final Logger log = LoggerFactory.getLogger(WebController.class);
 
     public WebController(UserRepository userRepository,
                          HabitRepository habitRepository,
@@ -90,6 +94,10 @@ public class WebController {
         User user = userRepository.findById(id).orElseThrow();
         user.setIsActive(!Boolean.TRUE.equals(user.getIsActive()));
         userRepository.save(user);
+        String admin = SecurityContextHolder.getContext().getAuthentication().getName();
+        log.info("Администратор {} {} пользователя {}", admin,
+                Boolean.TRUE.equals(user.getIsActive()) ? "разблокировал" : "заблокировал",
+                user.getUsername());
         return "redirect:/admin/users";
     }
 
@@ -116,6 +124,7 @@ public class WebController {
         }
         habit.setCreatedBy(null);
         habitRepository.save(habit);
+        log.info("Создана шаблонная привычка '{}'", name);
         return "redirect:/admin/habits";
     }
 

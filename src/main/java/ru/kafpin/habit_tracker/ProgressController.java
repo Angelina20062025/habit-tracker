@@ -1,5 +1,7 @@
 package ru.kafpin.habit_tracker;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,6 +33,7 @@ public class ProgressController {
     private final UserRepository userRepository;
     private final HabitCompletionRepository completionRepository;
     private final ExcelReportService excelReportService;
+    private static final Logger log = LoggerFactory.getLogger(ProgressController.class);
 
     public ProgressController(HabitProgressRepository progressRepository,
                               HabitRepository habitRepository,
@@ -164,7 +167,7 @@ public class ProgressController {
 
             HttpHeaders headers = new HttpHeaders();
             headers.add("Content-Disposition", "attachment; filename=habits_report.xlsx");
-
+            log.info("Пользователь {} скачал Excel-отчёт", username);
             return ResponseEntity
                     .ok()
                     .headers(headers)
@@ -199,7 +202,7 @@ public class ProgressController {
         progress.setStatus(newStatus);
         progress.setCompletedDate(java.time.LocalDate.now());
         progressRepository.save(progress);
-
+        log.info("Пользователь {} изменил статус этапа {} на {}", username, id, newStatus);
         return ResponseEntity.ok(mapToDto(progress));
     }
 
@@ -220,7 +223,7 @@ public class ProgressController {
         progress.setUser(currentUser);
         progress.setHabit(habit);
         progressRepository.save(progress);
-
+        log.info("Пользователь {} начал привычку {} (progressId={})", username, habit.getName(), progress.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToDto(progress));
     }
 

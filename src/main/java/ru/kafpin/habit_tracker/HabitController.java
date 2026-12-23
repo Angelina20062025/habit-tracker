@@ -9,7 +9,8 @@ import ru.kafpin.habit_tracker.dto.HabitDto;
 import ru.kafpin.habit_tracker.repository.CategoryRepository;
 import ru.kafpin.habit_tracker.repository.HabitRepository;
 import ru.kafpin.habit_tracker.repository.UserRepository;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,6 +21,7 @@ public class HabitController {
     private final HabitRepository habitRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
+    private static final Logger log = LoggerFactory.getLogger(HabitController.class);
 
     public HabitController(HabitRepository habitRepository, UserRepository userRepository, CategoryRepository categoryRepository) {
         this.habitRepository = habitRepository;
@@ -48,6 +50,8 @@ public class HabitController {
         }
 
         List<HabitDto> result = habits.stream().map(this::mapToDto).collect(Collectors.toList());
+        log.info("Пользователь {} запросил привычки (frequency={}, categoryId={}), найдено: {}",
+                username, frequency, categoryId, result.size());
         return ResponseEntity.ok(result);
     }
 
@@ -71,6 +75,7 @@ public class HabitController {
         }
 
         habitRepository.save(habit);
+        log.info("Пользователь {} создал привычку '{}' (id={})", username, habit.getName(), habit.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapToDto(habit));
     }
 
