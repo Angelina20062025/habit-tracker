@@ -7,8 +7,24 @@
 <div class="container">
     <h2>Привычки в системе</h2>
 
+    <div th:if="${param.error != null and param.error[0] == 'category_exists'}"
+         class="alert-error">
+        Системная категория с таким названием уже существует.
+    </div>
+
     <div class="card">
-        <h3>Создать шаблонную привычку</h3>
+        <h3>Создать системную категорию</h3>
+        <form th:action="@{/admin/categories/create}" method="post">
+            <div class="form-row">
+                <div>
+                    <label>Название категории</label>
+                    <input type="text" name="name" required/>
+                </div>
+                <button type="submit" class="btn">Создать категорию</button>
+            </div>
+        </form>
+
+        <h3>Создать системную привычку</h3>
         <form th:action="@{/admin/habits/create}" method="post">
             <div class="form-row">
                 <div>
@@ -63,7 +79,7 @@
             <td>
                 <span class="badge"
                       th:classappend="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'badge-completed' : 'badge-user'"
-                      th:text="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'Шаблонная' : 'Личная'"></span>
+                      th:text="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'Системная' : 'Личная'"></span>
             </td>
         </tr>
         </tbody>

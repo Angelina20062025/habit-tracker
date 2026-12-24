@@ -114,6 +114,10 @@ public class WebController {
                                       @RequestParam String frequency,
                                       @RequestParam Integer targetCount,
                                       @RequestParam(required = false) Long categoryId) {
+        String adminUsername = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication().getName();
+        User admin = userRepository.findByUsername(adminUsername).orElseThrow();
+
         Habit habit = new Habit();
         habit.setName(name);
         habit.setDescription(description);
@@ -122,9 +126,23 @@ public class WebController {
         if (categoryId != null) {
             habit.setCategory(categoryRepository.findById(categoryId).orElse(null));
         }
-        habit.setCreatedBy(null);
+        habit.setCreatedBy(admin);
         habitRepository.save(habit);
-        log.info("Создана шаблонная привычка '{}'", name);
+        return "redirect:/admin/habits";
+    }
+
+    @PostMapping("/admin/categories/create")
+    public String createCategory(@RequestParam String name) {
+        if (categoryRepository.existsByNameAndIsSystemTrue(name.trim())) {
+            return "redirect:/admin/habits?error=category_exists";
+        }
+
+        Category category = new Category();
+        category.setName(name.trim());
+        category.setIsSystem(true);
+        category.setCreatedBy(null);
+        categoryRepository.save(category);
+        log.info("Создана системная категория '{}'", name);
         return "redirect:/admin/habits";
     }
 
