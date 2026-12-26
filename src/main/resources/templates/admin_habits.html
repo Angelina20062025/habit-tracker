@@ -60,6 +60,45 @@
         </form>
     </div>
 
+    <h3>Категории</h3>
+    <table>
+        <thead>
+        <tr>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${categories}">
+            <td>
+                <th:block th:if="${c.isSystem}">
+                    <form th:action="@{/admin/categories/{id}/edit(id=${c.id})}" method="post" class="inline">
+                        <input type="text" name="name" th:value="${c.name}" required style="max-width:180px;"/>
+                        <button type="submit" class="btn">Сохранить</button>
+                    </form>
+                </th:block>
+                <span th:if="${!c.isSystem}" th:text="${c.name}"></span>
+            </td>
+            <td>
+                <span class="badge"
+                      th:classappend="${c.isSystem} ? 'badge-completed' : 'badge-user'"
+                      th:text="${c.isSystem} ? 'Системная' : 'Пользовательская'"></span>
+            </td>
+            <td>
+                <th:block th:if="${c.isSystem}">
+                    <form th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post" class="inline"
+                          onsubmit="return confirm('Мягко удалить категорию?');">
+                        <button type="submit" class="btn btn-danger">Удалить</button>
+                    </form>
+                </th:block>
+                <span th:if="${!c.isSystem}" style="color:#5b7386;">Просмотр</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h3>Привычки</h3>
     <table>
         <thead>
         <tr>
@@ -68,6 +107,7 @@
             <th>Частота</th>
             <th>Цель</th>
             <th>Тип</th>
+            <th>Действия</th>
         </tr>
         </thead>
         <tbody>
@@ -80,6 +120,33 @@
                 <span class="badge"
                       th:classappend="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'badge-completed' : 'badge-user'"
                       th:text="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'} ? 'Системная' : 'Личная'"></span>
+            </td>
+            <td>
+                <th:block th:if="${h.createdBy == null || h.createdBy.role.name() == 'ROLE_ADMIN'}">
+                    <form th:action="@{/admin/habits/{id}/edit(id=${h.id})}" method="post" class="inline">
+                        <input type="text" name="name" th:value="${h.name}" required style="max-width:120px;"/>
+                        <input type="text" name="description" th:value="${h.description}" style="max-width:140px;"/>
+                        <select name="frequency" style="max-width:120px;">
+                            <option value="DAILY" th:selected="${h.frequency == 'DAILY'}">Ежедневно</option>
+                            <option value="WEEKLY" th:selected="${h.frequency == 'WEEKLY'}">Еженедельно</option>
+                        </select>
+                        <input type="number" name="targetCount" th:value="${h.targetCount}" min="1" style="max-width:70px;"/>
+                        <select name="categoryId" style="max-width:120px;">
+                            <option value="">Без категории</option>
+                            <option th:each="c : ${categories}"
+                                    th:value="${c.id}"
+                                    th:text="${c.name}"
+                                    th:selected="${h.category != null and h.category.id == c.id}"></option>
+                        </select>
+                        <button type="submit" class="btn">Сохранить</button>
+                    </form>
+                    <form th:action="@{/admin/habits/{id}/delete(id=${h.id})}" method="post" class="inline"
+                          onsubmit="return confirm('Мягко удалить привычку?');">
+                        <button type="submit" class="btn btn-danger">Удалить</button>
+                    </form>
+                </th:block>
+                <span th:if="${h.createdBy != null and h.createdBy.role.name() != 'ROLE_ADMIN'}"
+                      style="color:#5b7386;">Просмотр</span>
             </td>
         </tr>
         </tbody>

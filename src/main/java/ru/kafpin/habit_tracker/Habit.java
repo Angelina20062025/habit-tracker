@@ -40,4 +40,7 @@ public class Habit {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "is_deleted", nullable = false)
+    private Boolean isDeleted = false;
 }

@@ -11,6 +11,8 @@ import java.util.List;
 
 public interface HabitRepository extends JpaRepository<Habit, Long> {
 
-    @Query("SELECT h FROM Habit h WHERE h.createdBy IS NULL OR h.createdBy.role = :adminRole OR h.createdBy = :user")
+    @Query("SELECT h FROM Habit h WHERE h.isDeleted = false AND (h.createdBy IS NULL OR h.createdBy.role = :adminRole OR h.createdBy = :user)")
     List<Habit> findAvailableForUser(@Param("user") User user, @Param("adminRole") Role adminRole);
+
+    List<Habit> findByIsDeletedFalse();
 }

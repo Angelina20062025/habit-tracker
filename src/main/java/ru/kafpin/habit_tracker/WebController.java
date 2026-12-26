@@ -103,8 +103,8 @@ public class WebController {
 
     @GetMapping("/admin/habits")
     public String habitList(Model model) {
-        model.addAttribute("habits", habitRepository.findAll());
-        model.addAttribute("categories", categoryRepository.findAll());
+        model.addAttribute("habits", habitRepository.findByIsDeletedFalse());
+        model.addAttribute("categories", categoryRepository.findByIsDeletedFalse());
         return "admin_habits";
     }
 
@@ -143,6 +143,63 @@ public class WebController {
         category.setCreatedBy(null);
         categoryRepository.save(category);
         log.info("Создана системная категория '{}'", name);
+        return "redirect:/admin/habits";
+    }
+
+    @PostMapping("/admin/habits/{id}/edit")
+    public String editHabit(@PathVariable Long id,
+                            @RequestParam String name,
+                            @RequestParam(required = false) String description,
+                            @RequestParam String frequency,
+                            @RequestParam Integer targetCount,
+                            @RequestParam(required = false) Long categoryId) {
+        Habit habit = habitRepository.findById(id).orElseThrow();
+        if (habit.getCreatedBy() != null && !habit.getCreatedBy().getRole().name().equals("ROLE_ADMIN")) {
+            return "redirect:/admin/habits?error=not_system";
+        }
+        habit.setName(name);
+        habit.setDescription(description);
+        habit.setFrequency(frequency);
+        habit.setTargetCount(targetCount);
+        if (categoryId != null) {
+            habit.setCategory(categoryRepository.findById(categoryId).orElse(null));
+        } else {
+            habit.setCategory(null);
+        }
+        habitRepository.save(habit);
+        return "redirect:/admin/habits";
+    }
+
+    @PostMapping("/admin/habits/{id}/delete")
+    public String deleteHabit(@PathVariable Long id) {
+        Habit habit = habitRepository.findById(id).orElseThrow();
+        if (habit.getCreatedBy() != null && !habit.getCreatedBy().getRole().name().equals("ROLE_ADMIN")) {
+            return "redirect:/admin/habits?error=not_system";
+        }
+        habit.setIsDeleted(true);
+        habitRepository.save(habit);
+        return "redirect:/admin/habits";
+    }
+
+    @PostMapping("/admin/categories/{id}/edit")
+    public String editCategory(@PathVariable Long id, @RequestParam String name) {
+        Category category = categoryRepository.findById(id).orElseThrow();
+        if (!Boolean.TRUE.equals(category.getIsSystem())) {
+            return "redirect:/admin/habits?error=not_system";
+        }
+        category.setName(name.trim());
+        categoryRepository.save(category);
+        return "redirect:/admin/habits";
+    }
+
+    @PostMapping("/admin/categories/{id}/delete")
+    public String deleteCategory(@PathVariable Long id) {
+        Category category = categoryRepository.findById(id).orElseThrow();
+        if (!Boolean.TRUE.equals(category.getIsSystem())) {
+            return "redirect:/admin/habits?error=not_system";
+        }
+        category.setIsDeleted(true);
+        categoryRepository.save(category);
         return "redirect:/admin/habits";
     }
 

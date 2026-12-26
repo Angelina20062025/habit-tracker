@@ -10,10 +10,11 @@ import java.util.List;
 
 public interface CategoryRepository extends JpaRepository<Category, Long> {
 
-    @Query("SELECT c FROM Category c WHERE c.isSystem = true OR c.createdBy = :user")
+    @Query("SELECT c FROM Category c WHERE c.isDeleted = false AND (c.isSystem = true OR c.createdBy = :user)")
     List<Category> findAvailableForUser(@Param("user") User user);
 
+    List<Category> findByIsDeletedFalse();
+
     boolean existsByNameAndIsSystemTrue(String name);
-    
     boolean existsByNameAndCreatedBy(String name, User createdBy);
 }
